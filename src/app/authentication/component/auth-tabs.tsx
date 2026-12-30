@@ -20,9 +20,10 @@ const AuthTabs = () => {
         <TabsTrigger value="login" className="cursor-pointer">
           Login
         </TabsTrigger>
-        <TabsTrigger value="register" className="cursor-pointer">
+     {/*  <TabsTrigger value="register" className="cursor-pointer">
           Criar conta
-        </TabsTrigger>
+        </TabsTrigger>  */}
+      
       </TabsList>
       <TabsContent value="login">
         <LoginForm onNavigateToRegister={() => setActiveTab("register")} />

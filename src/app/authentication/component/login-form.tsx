@@ -128,7 +128,7 @@ const LoginForm = ({ onNavigateToRegister }: LoginFormProps) => {
                   "Entrar"
                 )}
               </Button>
-              {onNavigateToRegister && (
+             {/*  {onNavigateToRegister && (
                 <p className="pt-1 text-center text-sm text-muted-foreground">
                   Não tem uma conta?{" "}
                   <button
@@ -139,7 +139,7 @@ const LoginForm = ({ onNavigateToRegister }: LoginFormProps) => {
                     Criar conta
                   </button>
                 </p>
-              )}
+              )} */}
             </div>
           </CardFooter>
         </form>
