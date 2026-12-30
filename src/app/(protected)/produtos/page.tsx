@@ -18,10 +18,17 @@ import { auth } from "@/lib/auth";
 import AddProdutoButton from "./_components/add-produto-button";
 import ProdutosList from "./_components/produtos-list";
 
+export const dynamic = "force-dynamic";
+
 const ProdutosPage = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  let session = null;
+  try {
+    session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("[auth] Erro ao recuperar sessão em produtos:", error);
+  }
   if (!session?.user) {
     redirect("/authentication");
   }

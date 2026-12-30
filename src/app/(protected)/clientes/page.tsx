@@ -18,10 +18,17 @@ import { auth } from "@/lib/auth";
 import AddClienteButton from "./_components/add-cliente-button";
 import ClientesList from "./_components/clientes-list";
 
+export const dynamic = "force-dynamic";
+
 const ClientesPage = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  let session = null;
+  try {
+    session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("[auth] Erro ao recuperar sessão em clientes:", error);
+  }
   if (!session?.user) {
     redirect("/authentication");
   }

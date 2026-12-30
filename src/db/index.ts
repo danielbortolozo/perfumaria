@@ -11,16 +11,29 @@ import * as schema from "./schema";
 //   ainda tentava reutilizar (por isso o idleTimeoutMillis explícito);
 // - "Connection terminated due to connection timeout": cold start do banco
 //   demorando mais que o limite de conexão (por isso 60s, não 15s).
+const connectionString =
+  process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+
+if (!connectionString) {
+  console.warn(
+    "[db] ATENÇÃO: Nenhuma variável DATABASE_URL encontrada. Verifique as configurações de ambiente na Vercel."
+  );
+}
+
 const poolConfig = {
-  connectionString: process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED,
+  connectionString,
   idleTimeoutMillis: 4 * 60_000,
   connectionTimeoutMillis: 60_000,
   max: 10,
   keepAlive: true,
+  ssl:
+    connectionString?.includes("sslmode=") ||
+    connectionString?.includes("neon.tech")
+      ? { rejectUnauthorized: false }
+      : undefined,
 };
 
-// Em desenvolvimento o Next reavalia os módulos a cada alteração; guardar o
-// pool no globalThis evita criar um pool novo (e vazar conexões) a cada reload.
+// Em desenvolvimento e em lambdas reaproveitar o pool no globalThis evita criar novas conexões
 const globalForDb = globalThis as unknown as { dbPool?: Pool };
 
 const pool = globalForDb.dbPool ?? new Pool(poolConfig);
@@ -32,9 +45,7 @@ pool.on("error", (error) => {
   console.error("[db] erro em conexão ociosa do pool:", error.message);
 });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.dbPool = pool;
-}
+globalForDb.dbPool = pool;
 
 export const db = drizzle(pool, {
   schema,

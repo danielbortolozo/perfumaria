@@ -8,6 +8,14 @@ import * as schema from "@/db/schema";
 import { usersToClinicsTable } from "@/db/schema";
 
 export const auth = betterAuth({
+  baseURL:
+    process.env.BETTER_AUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : process.env.VERCEL_URL
+        ? `https://${process.env.VERCEL_URL}`
+        : "https://rp.dellsys.com.br"),
+  secret: process.env.BETTER_AUTH_SECRET || "12345",
   database: drizzleAdapter(db, {
     provider: "pg",
     usePlural: false,
@@ -21,14 +29,14 @@ export const auth = betterAuth({
     "http://192.168.*:*",
     "http://10.*:*",
     "http://172.*:*",
+    "https://rp.dellsys.com.br",
+    "https://*.dellsys.com.br",
+    "https://perfumaria-liart.vercel.app",
+    "https://*.vercel.app",
+    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
   ],
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    },
-  },
-   plugins: [
+  plugins: [
     customSession(async ({ user, session }) => {
       const clinics = await db.query.usersToClinicsTable.findMany({
         where: eq(usersToClinicsTable.userId, user.id),

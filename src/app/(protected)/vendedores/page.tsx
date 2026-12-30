@@ -18,10 +18,17 @@ import { auth } from "@/lib/auth";
 import AddVendedorButton from "./_components/add-vendedor-button";
 import VendedoresList from "./_components/vendedores-list";
 
+export const dynamic = "force-dynamic";
+
 const VendedoresPage = async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  let session = null;
+  try {
+    session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("[auth] Erro ao recuperar sessão em vendedores:", error);
+  }
   if (!session?.user) {
     redirect("/authentication");
   }
