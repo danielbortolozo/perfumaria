@@ -38,7 +38,11 @@ const registerSchema = z.object({
  
 });
 
-const SignUpForm = () => {
+interface SignUpFormProps {
+  onNavigateToLogin?: () => void;
+}
+
+const SignUpForm = ({ onNavigateToLogin }: SignUpFormProps) => {
   const router = useRouter();
   const form = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
@@ -59,6 +63,7 @@ const SignUpForm = () => {
       {
         onSuccess: () => {
           router.push("/dashboard");
+          router.refresh();
           console.log("Conta criada com sucesso.");
         },
         onError: (ctx) => {
@@ -78,7 +83,14 @@ const SignUpForm = () => {
   return (
     <Card>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form
+          method="post"
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.handleSubmit(onSubmit)(e);
+          }}
+          className="space-y-4"
+        >
           <CardHeader>
             <CardTitle>Criar conta</CardTitle>
             <CardDescription>Crie uma conta para continuar.</CardDescription>
@@ -129,17 +141,31 @@ const SignUpForm = () => {
             />
           </CardContent>
           <CardFooter>
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={form.formState.isSubmitting}
-            >
-              {form.formState.isSubmitting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                "Criar conta"
+            <div className="w-full space-y-3">
+              <Button
+                type="submit"
+                className="w-full cursor-pointer"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  "Criar conta"
+                )}
+              </Button>
+              {onNavigateToLogin && (
+                <p className="pt-1 text-center text-sm text-muted-foreground">
+                  Já tem uma conta?{" "}
+                  <button
+                    type="button"
+                    onClick={onNavigateToLogin}
+                    className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Fazer login
+                  </button>
+                </p>
               )}
-            </Button>
+            </div>
           </CardFooter>
         </form>
       </Form>

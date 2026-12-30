@@ -13,6 +13,15 @@ export const auth = betterAuth({
     usePlural: false,
     schema,
   }),
+  trustedOrigins: [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://localhost:*",
+    "http://127.0.0.1:*",
+    "http://192.168.*:*",
+    "http://10.*:*",
+    "http://172.*:*",
+  ],
   socialProviders: {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID as string,

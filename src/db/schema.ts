@@ -101,46 +101,60 @@ export const usersToClinicsTableRelations = relations(
 );
 
 export const clinicsTableRelations = relations(clinicsTable, ({ many }) => ({
-  doctors: many(doctorsTable),
-  patients: many(patientsTable),
+  doctors: many(vendedoresTable),
+  vendedores: many(vendedoresTable),
+  patients: many(clientesTable),
+  clientes: many(clientesTable),
+  produtos: many(produtosTable),
+  vendas: many(vendasTable),
   appointments: many(appointmentsTable),
   usersToClinics: many(usersToClinicsTable),
 }));
 
-export const doctorsTable = pgTable("doctors", {
+export const vendedoresTable = pgTable("vendedores", {
   id: uuid("id").defaultRandom().primaryKey(),
   clinicId: uuid("clinic_id")
     .notNull()
     .references(() => clinicsTable.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
+  email: text("email"),
+  phoneNumber: text("phone_number"),
   avatarImageUrl: text("avatar_image_url"),
-  // 1 - Monday, 2 - Tuesday, 3 - Wednesday, 4 - Thursday, 5 - Friday, 6 - Saturday, 0 - Sunday
-  availableFromWeekDay: integer("available_from_week_day").notNull(),
-  availableToWeekDay: integer("available_to_week_day").notNull(),
-  availableFromTime: time("available_from_time").notNull(),
-  availableToTime: time("available_to_time").notNull(),
-  specialty: text("specialty").notNull(),
-  appointmentPriceInCents: integer("appointment_price_in_cents").notNull(),
+  comissaoPercentual: integer("comissao_percentual").default(0),
+  // Campos de compatibilidade com a estrutura anterior
+  availableFromWeekDay: integer("available_from_week_day").notNull().default(1),
+  availableToWeekDay: integer("available_to_week_day").notNull().default(5),
+  availableFromTime: time("available_from_time").notNull().default("08:00:00"),
+  availableToTime: time("available_to_time").notNull().default("18:00:00"),
+  specialty: text("specialty").notNull().default("Vendas"),
+  appointmentPriceInCents: integer("appointment_price_in_cents").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => new Date()),
 });
 
-export const doctorsTableRelations = relations(
-  doctorsTable,
+// Alias para compatibilidade com o código existente
+export const doctorsTable = vendedoresTable;
+
+export const vendedoresTableRelations = relations(
+  vendedoresTable,
   ({ many, one }) => ({
     clinic: one(clinicsTable, {
-      fields: [doctorsTable.clinicId],
+      fields: [vendedoresTable.clinicId],
       references: [clinicsTable.id],
     }),
+    vendas: many(vendasTable),
     appointments: many(appointmentsTable),
   }),
 );
 
-export const patientSexEnum = pgEnum("patient_sex", ["male", "female"]);
+export const doctorsTableRelations = vendedoresTableRelations;
 
-export const patientsTable = pgTable("patients", {
+export const patientSexEnum = pgEnum("patient_sex", ["male", "female"]);
+export const clienteSexEnum = patientSexEnum;
+
+export const clientesTable = pgTable("clientes", {
   id: uuid("id").defaultRandom().primaryKey(),
   clinicId: uuid("clinic_id")
     .notNull()
@@ -155,16 +169,132 @@ export const patientsTable = pgTable("patients", {
     .$onUpdate(() => new Date()),
 });
 
-export const patientsTableRelations = relations(
-  patientsTable,
+// Alias para compatibilidade com o código existente
+export const patientsTable = clientesTable;
+
+export const clientesTableRelations = relations(
+  clientesTable,
   ({ one, many }) => ({
     clinic: one(clinicsTable, {
-      fields: [patientsTable.clinicId],
+      fields: [clientesTable.clinicId],
       references: [clinicsTable.id],
     }),
+    vendas: many(vendasTable),
     appointments: many(appointmentsTable),
   }),
 );
+
+export const patientsTableRelations = clientesTableRelations;
+
+export const produtosTable = pgTable("produtos", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  clinicId: uuid("clinic_id")
+    .notNull()
+    .references(() => clinicsTable.id, { onDelete: "cascade" }),
+  descricao: text("descricao").notNull(),
+  valorDoProduto: integer("valor_do_produto").notNull(), // Valor em centavos (ex: R$ 10,00 = 1000)
+  estoque: integer("estoque").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const produtosTableRelations = relations(produtosTable, ({ one, many }) => ({
+  clinic: one(clinicsTable, {
+    fields: [produtosTable.clinicId],
+    references: [clinicsTable.id],
+  }),
+  itensVenda: many(itensVendaTable),
+  imagens: many(produtoImagemTable),
+}));
+
+export const produtoImagemTable = pgTable("produto_imagem", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  produtoId: uuid("produto_id")
+    .notNull()
+    .references(() => produtosTable.id, { onDelete: "cascade" }),
+  imagem: text("imagem").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const produtoImagemTableRelations = relations(produtoImagemTable, ({ one }) => ({
+  produto: one(produtosTable, {
+    fields: [produtoImagemTable.produtoId],
+    references: [produtosTable.id],
+  }),
+}));
+
+export const vendasStatusEnum = pgEnum("venda_status", ["pendente", "paga", "cancelada"]);
+
+export const vendasTable = pgTable("vendas", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  clinicId: uuid("clinic_id")
+    .notNull()
+    .references(() => clinicsTable.id, { onDelete: "cascade" }),
+  clienteId: uuid("cliente_id")
+    .notNull()
+    .references(() => clientesTable.id, { onDelete: "cascade" }),
+  vendedorId: uuid("vendedor_id")
+    .notNull()
+    .references(() => vendedoresTable.id, { onDelete: "cascade" }),
+  data: timestamp("data").defaultNow().notNull(),
+  status: vendasStatusEnum("status").default("paga").notNull(),
+  valorTotal: integer("valor_total").notNull(), // Valor total da venda em centavos
+  metodoPagamento: text("metodo_pagamento"),
+  observacoes: text("observacoes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const vendasTableRelations = relations(vendasTable, ({ one, many }) => ({
+  clinic: one(clinicsTable, {
+    fields: [vendasTable.clinicId],
+    references: [clinicsTable.id],
+  }),
+  cliente: one(clientesTable, {
+    fields: [vendasTable.clienteId],
+    references: [clientesTable.id],
+  }),
+  vendedor: one(vendedoresTable, {
+    fields: [vendasTable.vendedorId],
+    references: [vendedoresTable.id],
+  }),
+  itens: many(itensVendaTable),
+}));
+
+export const itensVendaTable = pgTable("itens_venda", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  vendaId: uuid("venda_id")
+    .notNull()
+    .references(() => vendasTable.id, { onDelete: "cascade" }),
+  produtoId: uuid("produto_id")
+    .notNull()
+    .references(() => produtosTable.id, { onDelete: "restrict" }),
+  quantidade: integer("quantidade").notNull().default(1),
+  valorUnitario: integer("valor_unitario").notNull(), // Preço unitário no momento da venda (em centavos)
+  valorTotal: integer("valor_total").notNull(), // quantidade * valorUnitario (em centavos)
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const itensVendaTableRelations = relations(itensVendaTable, ({ one }) => ({
+  venda: one(vendasTable, {
+    fields: [itensVendaTable.vendaId],
+    references: [vendasTable.id],
+  }),
+  produto: one(produtosTable, {
+    fields: [itensVendaTable.produtoId],
+    references: [produtosTable.id],
+  }),
+}));
 
 export const appointmentsTable = pgTable("appointments", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -174,10 +304,10 @@ export const appointmentsTable = pgTable("appointments", {
     .references(() => clinicsTable.id, { onDelete: "cascade" }),
   patientId: uuid("patient_id")
     .notNull()
-    .references(() => patientsTable.id, { onDelete: "cascade" }),
+    .references(() => clientesTable.id, { onDelete: "cascade" }),
   doctorId: uuid("doctor_id")
     .notNull()
-    .references(() => doctorsTable.id, { onDelete: "cascade" }),
+    .references(() => vendedoresTable.id, { onDelete: "cascade" }),
   appointmentPriceInCents: integer("appointment_price_in_cents").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
@@ -192,13 +322,13 @@ export const appointmentsTableRelations = relations(
       fields: [appointmentsTable.clinicId],
       references: [clinicsTable.id],
     }),
-    patient: one(patientsTable, {
+    patient: one(clientesTable, {
       fields: [appointmentsTable.patientId],
-      references: [patientsTable.id],
+      references: [clientesTable.id],
     }),
-    doctor: one(doctorsTable, {
+    doctor: one(vendedoresTable, {
       fields: [appointmentsTable.doctorId],
-      references: [doctorsTable.id],
+      references: [vendedoresTable.id],
     }),
   }),
 );

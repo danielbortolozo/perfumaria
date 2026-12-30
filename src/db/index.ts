@@ -12,7 +12,7 @@ import * as schema from "./schema";
 // - "Connection terminated due to connection timeout": cold start do banco
 //   demorando mais que o limite de conexão (por isso 60s, não 15s).
 const poolConfig = {
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED,
   idleTimeoutMillis: 4 * 60_000,
   connectionTimeoutMillis: 60_000,
   max: 10,

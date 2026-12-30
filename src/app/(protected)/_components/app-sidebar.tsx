@@ -1,10 +1,11 @@
 "use client";
 
 import {
-  CalendarDays,
   LayoutDashboard,
   LogOut,
-  Stethoscope,
+  Package,
+  ShoppingCart,
+  UserCheck,
   UsersRound,
 } from "lucide-react";
 import Image from "next/image";
@@ -39,19 +40,24 @@ const items = [
     icon: LayoutDashboard,
   },
   {
-    title: "Agendamentos",
-    url: "/appointments",
-    icon: CalendarDays,
+    title: "Vendas",
+    url: "/vendas",
+    icon: ShoppingCart,
   },
   {
-    title: "Médicos",
-    url: "/doctors",
-    icon: Stethoscope,
+    title: "Produtos",
+    url: "/produtos",
+    icon: Package,
   },
   {
-    title: "Pacientes",
-    url: "/patients",
+    title: "Clientes",
+    url: "/clientes",
     icon: UsersRound,
+  },
+  {
+    title: "Vendedores",
+    url: "/vendedores",
+    icon: UserCheck,
   },
 ];
 

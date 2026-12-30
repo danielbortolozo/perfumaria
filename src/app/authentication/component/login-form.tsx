@@ -36,7 +36,11 @@ const loginSchema = z.object({
     .min(8, { message: "A senha deve ter pelo menos 8 caracteres" }),
 });
 
-const LoginForm = () => {
+interface LoginFormProps {
+  onNavigateToRegister?: () => void;
+}
+
+const LoginForm = ({ onNavigateToRegister }: LoginFormProps) => {
   const router = useRouter();
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -55,9 +59,10 @@ const LoginForm = () => {
       {
         onSuccess: () => {
           router.push("/dashboard");
+          router.refresh();
         },
-        onError: () => {
-          toast.error("E-mail ou senha inválidos.");
+        onError: (ctx) => {
+          toast.error(ctx.error?.message || "E-mail ou senha inválidos.");
         },
       },
     );
@@ -74,7 +79,14 @@ const LoginForm = () => {
   return (
     <Card>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+        <form
+          method="post"
+          onSubmit={(e) => {
+            e.preventDefault();
+            form.handleSubmit(handleSubmit)(e);
+          }}
+          className="space-y-4"
+        >
           <CardHeader>
             <CardTitle>Login</CardTitle>
             <CardDescription>Entre com suas credenciais.</CardDescription>
@@ -112,21 +124,21 @@ const LoginForm = () => {
             />
           </CardContent>
           <CardFooter>
-             <div className="w-full space-y-2">
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={form.formState.isSubmitting}
-            >
-              {form.formState.isSubmitting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                "Entrar"
-              )}
-            </Button>
-            <Button
+            <div className="w-full space-y-3">
+              <Button
+                type="submit"
+                className="w-full cursor-pointer"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  "Entrar"
+                )}
+              </Button>
+              <Button
                 variant="outline"
-                className="w-full"
+                className="w-full cursor-pointer"
                 type="button"
                 onClick={handleGoogleLogin}
               >
@@ -150,7 +162,19 @@ const LoginForm = () => {
                 </svg>
                 Entrar com Google
               </Button>
-              </div>
+              {onNavigateToRegister && (
+                <p className="pt-1 text-center text-sm text-muted-foreground">
+                  Não tem uma conta?{" "}
+                  <button
+                    type="button"
+                    onClick={onNavigateToRegister}
+                    className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    Criar conta
+                  </button>
+                </p>
+              )}
+            </div>
           </CardFooter>
         </form>
       </Form>
