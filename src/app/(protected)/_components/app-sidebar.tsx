@@ -77,8 +77,15 @@ export function AppSidebar() {
   };
   return (
     <Sidebar>
-      <SidebarHeader className="border-b p-4">
-        <Image src="/logo.svg" alt="Doutor Agenda" width={136} height={28} />
+      <SidebarHeader className="border-b px-4 py-5 flex items-center justify-center">
+        <Image
+          src="/logo.svg"
+          alt="Da Rocca"
+          width={300}
+          height={120}
+          className="h-14 w-auto max-w-[200px] object-contain"
+          priority
+        />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

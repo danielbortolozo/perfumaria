@@ -37,6 +37,8 @@ import {
 import { formatCurrencyInCents } from "@/helpers/currency";
 import { auth } from "@/lib/auth";
 
+import { MonthlyRevenueChart } from "./_components/monthly-revenue-chart";
+
 const DashboardPage = async () => {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -70,7 +72,9 @@ const DashboardPage = async () => {
     }),
   ]);
 
-  const faturamentoTotal = vendas.reduce((acc, v) => acc + v.valorTotal, 0);
+  const faturamentoTotal = vendas
+    .filter((v) => v.status === "paga")
+    .reduce((acc, v) => acc + v.valorTotal, 0);
 
   return (
     <PageContainer>
@@ -95,7 +99,7 @@ const DashboardPage = async () => {
                 {formatCurrencyInCents(faturamentoTotal)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
-                Receita de todas as vendas
+                Receita de vendas pagas
               </p>
             </CardContent>
           </Card>
@@ -191,6 +195,11 @@ const DashboardPage = async () => {
               </Button>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Gráfico de Faturamento do Mês (Vendas Pagas) */}
+        <div className="pt-4">
+          <MonthlyRevenueChart vendas={vendas} />
         </div>
       </PageContent>
     </PageContainer>

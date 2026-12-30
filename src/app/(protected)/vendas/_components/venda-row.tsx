@@ -107,7 +107,7 @@ const VendaRow = ({ venda }: VendaRowProps) => {
 
               {venda.status === "paga" && (
                 <Badge variant="outline" className="border-emerald-500 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30">
-                  <CheckCircle className="w-3 h-3 mr-1" /> PAGA
+                  <CheckCircle className="w-3 h-3 mr-1" /> PAGO
                 </Badge>
               )}
               {venda.status === "pendente" && (
