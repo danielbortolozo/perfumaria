@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  FileText,
   LayoutDashboard,
   LogOut,
   Package,
@@ -58,6 +59,11 @@ const items = [
     title: "Vendedores",
     url: "/vendedores",
     icon: UserCheck,
+  },
+  {
+    title: "Relatórios",
+    url: "/relatorios",
+    icon: FileText,
   },
 ];
 
