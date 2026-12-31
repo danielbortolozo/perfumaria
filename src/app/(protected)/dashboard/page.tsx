@@ -205,7 +205,7 @@ const DashboardPage = async () => {
           </Card>
         </div>
 
-        {/* Gráfico de Faturamento do Mês (Vendas Pagas) */}
+        {/* Gráfico de Faturamento e Vendas do Mês (Recebidas e Pendentes) */}
         <div className="pt-4">
           <MonthlyRevenueChart vendas={vendas} />
         </div>

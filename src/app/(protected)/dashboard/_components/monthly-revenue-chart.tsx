@@ -5,9 +5,10 @@ import "dayjs/locale/pt-br";
 import dayjs from "dayjs";
 import {
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
+  Clock,
   DollarSign,
   TrendingUp,
 } from "lucide-react";
@@ -58,7 +59,7 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
     setSelectedDate(dayjs());
   };
 
-  // Filtrar apenas vendas com status 'paga' no mês/ano selecionado
+  // Vendas pagas no mês/ano selecionado
   const paidSalesInMonth = useMemo(() => {
     return vendas.filter((v) => {
       if (v.status !== "paga") return false;
@@ -69,48 +70,73 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
     });
   }, [vendas, selectedDate]);
 
+  // Vendas pendentes no mês/ano selecionado
+  const pendingSalesInMonth = useMemo(() => {
+    return vendas.filter((v) => {
+      if (v.status !== "pendente") return false;
+      const d = dayjs(v.data);
+      return (
+        d.month() === selectedDate.month() && d.year() === selectedDate.year()
+      );
+    });
+  }, [vendas, selectedDate]);
+
+  // Total pago no mês
+  const totalMonthPaid = useMemo(() => {
+    return paidSalesInMonth.reduce((acc, v) => acc + v.valorTotal, 0);
+  }, [paidSalesInMonth]);
+
+  // Total pendente no mês
+  const totalMonthPending = useMemo(() => {
+    return pendingSalesInMonth.reduce((acc, v) => acc + v.valorTotal, 0);
+  }, [pendingSalesInMonth]);
+
+  // Total geral do mês (pagas + pendentes)
+  const totalMonthAll = useMemo(() => {
+    return totalMonthPaid + totalMonthPending;
+  }, [totalMonthPaid, totalMonthPending]);
+
+  const totalSalesCount = paidSalesInMonth.length + pendingSalesInMonth.length;
+
   const daysInMonth = selectedDate.daysInMonth();
 
-  // Agrupamento diário
+  // Agrupamento diário com valores pagos e pendentes
   const daysData = useMemo(() => {
     return Array.from({ length: daysInMonth }, (_, i) => {
       const day = i + 1;
-      const salesOnDay = paidSalesInMonth.filter(
+      const paidOnDay = paidSalesInMonth.filter(
         (v) => dayjs(v.data).date() === day,
       );
-      const totalOnDay = salesOnDay.reduce((acc, v) => acc + v.valorTotal, 0);
+      const pendingOnDay = pendingSalesInMonth.filter(
+        (v) => dayjs(v.data).date() === day,
+      );
+
+      const paidTotal = paidOnDay.reduce((acc, v) => acc + v.valorTotal, 0);
+      const pendingTotal = pendingOnDay.reduce(
+        (acc, v) => acc + v.valorTotal,
+        0,
+      );
 
       return {
         day,
         dateFormatted: selectedDate.date(day).format("DD/MM/YYYY"),
-        total: totalOnDay,
-        count: salesOnDay.length,
+        paidTotal,
+        paidCount: paidOnDay.length,
+        pendingTotal,
+        pendingCount: pendingOnDay.length,
+        dayTotal: paidTotal + pendingTotal,
       };
     });
-  }, [paidSalesInMonth, selectedDate, daysInMonth]);
+  }, [paidSalesInMonth, pendingSalesInMonth, selectedDate, daysInMonth]);
 
-  // Total faturado no mês
-  const totalMonthRevenue = useMemo(() => {
-    return paidSalesInMonth.reduce((acc, v) => acc + v.valorTotal, 0);
-  }, [paidSalesInMonth]);
-
-  // Maior faturamento em um único dia para calcular a proporção das barras
-  const maxDailyRevenue = useMemo(() => {
-    const max = Math.max(...daysData.map((d) => d.total), 0);
-    return max > 0 ? max : 10000; // base de R$ 100 se não houver vendas
+  // Maior valor diário para a escala das barras
+  const maxDailyValue = useMemo(() => {
+    const max = Math.max(
+      ...daysData.map((d) => Math.max(d.paidTotal, d.pendingTotal)),
+      0,
+    );
+    return max > 0 ? max : 10000;
   }, [daysData]);
-
-  // Ticket médio no mês
-  const ticketMedio = useMemo(() => {
-    if (paidSalesInMonth.length === 0) return 0;
-    return Math.round(totalMonthRevenue / paidSalesInMonth.length);
-  }, [paidSalesInMonth, totalMonthRevenue]);
-
-  // Melhor dia de faturamento
-  const bestDay = useMemo(() => {
-    if (paidSalesInMonth.length === 0) return null;
-    return [...daysData].sort((a, b) => b.total - a.total)[0];
-  }, [paidSalesInMonth, daysData]);
 
   const monthNameCapitalized = useMemo(() => {
     const raw = selectedDate.format("MMMM [de] YYYY");
@@ -125,17 +151,30 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
     <Card className="w-full">
       <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="text-lg font-bold flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-foreground" />
               Faturamento do Mês
             </CardTitle>
-            <Badge variant="outline" className="text-xs">
-              Vendas Recebidas
-            </Badge>
+            <div className="flex items-center gap-1.5">
+              <Badge
+                variant="outline"
+                className="text-xs border-emerald-500/50 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 flex items-center gap-1"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                Recebidas
+              </Badge>
+              <Badge
+                variant="outline"
+                className="text-xs border-amber-500/50 text-amber-600 bg-amber-50 dark:bg-amber-950/30 flex items-center gap-1"
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
+                Pendentes
+              </Badge>
+            </div>
           </div>
           <CardDescription className="text-xs sm:text-sm mt-1">
-            Receita diária confirmada referente a {monthNameCapitalized}
+            Receitas recebidas e pendentes diárias em {monthNameCapitalized}
           </CardDescription>
         </div>
 
@@ -179,79 +218,93 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
       </CardHeader>
 
       <CardContent className="pt-6 space-y-6">
-        {/* Métricas do Mês em Preto e Branco */}
+        {/* Métricas do Mês: Total Geral, Vendas Recebidas (Verde) e Vendas Pendentes (Laranja) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Card 1: Total do Mês */}
           <div className="p-4 rounded-lg border bg-muted/20 flex flex-col justify-between">
             <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <DollarSign className="h-3.5 w-3.5 text-foreground" />
-              Total Pago no Mês
+              Total do Mês (Geral)
             </span>
             <div className="mt-2 text-2xl font-extrabold text-foreground">
-              {formatCurrencyInCents(totalMonthRevenue)}
+              {formatCurrencyInCents(totalMonthAll)}
             </div>
             <span className="text-[11px] text-muted-foreground mt-1">
+              {totalSalesCount}{" "}
+              {totalSalesCount === 1 ? "venda registrada" : "vendas registradas"}
+            </span>
+          </div>
+
+          {/* Card 2: Vendas Recebidas (Verde) */}
+          <div className="p-4 rounded-lg border border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              Vendas Recebidas
+            </span>
+            <div className="mt-2 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+              {formatCurrencyInCents(totalMonthPaid)}
+            </div>
+            <span className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-1 font-medium">
               {paidSalesInMonth.length}{" "}
               {paidSalesInMonth.length === 1 ? "venda paga" : "vendas pagas"}
             </span>
           </div>
 
-          <div className="p-4 rounded-lg border bg-muted/20 flex flex-col justify-between">
-            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <CreditCard className="h-3.5 w-3.5 text-foreground" />
-              Ticket Médio
+          {/* Card 3: Vendas Pendentes (Laranja) */}
+          <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 flex flex-col justify-between shadow-xs">
+            <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              Vendas Pendentes
             </span>
-            <div className="mt-2 text-2xl font-extrabold text-foreground">
-              {formatCurrencyInCents(ticketMedio)}
+            <div className="mt-2 text-2xl font-extrabold text-amber-600 dark:text-amber-400">
+              {formatCurrencyInCents(totalMonthPending)}
             </div>
-            <span className="text-[11px] text-muted-foreground mt-1">
-              Valor médio por pedido pago
-            </span>
-          </div>
-
-          <div className="p-4 rounded-lg border bg-muted/20 flex flex-col justify-between">
-            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-foreground" />
-              Melhor Dia de Vendas
-            </span>
-            <div className="mt-2 text-2xl font-extrabold text-foreground">
-              {bestDay && bestDay.total > 0
-                ? formatCurrencyInCents(bestDay.total)
-                : "—"}
-            </div>
-            <span className="text-[11px] text-muted-foreground mt-1">
-              {bestDay && bestDay.total > 0
-                ? `Dia ${bestDay.day} (${bestDay.count} ${bestDay.count === 1 ? "venda" : "vendas"})`
-                : "Sem vendas pagas no mês"}
+            <span className="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-1 font-medium">
+              {pendingSalesInMonth.length}{" "}
+              {pendingSalesInMonth.length === 1
+                ? "venda aguardando"
+                : "vendas aguardando"}
             </span>
           </div>
         </div>
 
-        {/* Área do Gráfico de Barras Diárias */}
+        {/* Área do Gráfico com Barras Verdes (Recebidas) e Laranja (Pendentes) */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Faturamento diário (1 a {daysInMonth})</span>
-            <span>
-              Pico do mês:{" "}
-              <strong className="text-foreground">
-                {bestDay && bestDay.total > 0
-                  ? formatCurrencyInCents(bestDay.total)
-                  : formatCurrencyInCents(0)}
-              </strong>
-            </span>
+          <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-2">
+            <span>Faturamento diário (Dias 1 a {daysInMonth})</span>
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
+                <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" />
+                Recebidas
+              </span>
+              <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
+                <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" />
+                Pendentes
+              </span>
+            </div>
           </div>
 
           <TooltipProvider delayDuration={100}>
             <div className="border rounded-lg p-4 bg-muted/10">
               <div className="overflow-x-auto pb-2">
-                <div className="min-w-[620px]">
-                  {/* Linhas de referência e barras */}
+                <div className="min-w-[640px]">
+                  {/* Linhas de referência e barras duplas por dia */}
                   <div className="h-48 flex items-end gap-1.5 pt-6 px-1 border-b">
                     {daysData.map((d) => {
-                      const hasRevenue = d.total > 0;
-                      const heightPercent = hasRevenue
+                      const hasPaid = d.paidTotal > 0;
+                      const hasPending = d.pendingTotal > 0;
+
+                      const paidHeightPercent = hasPaid
                         ? Math.max(
                             8,
-                            Math.round((d.total / maxDailyRevenue) * 100),
+                            Math.round((d.paidTotal / maxDailyValue) * 100),
+                          )
+                        : 2;
+
+                      const pendingHeightPercent = hasPending
+                        ? Math.max(
+                            8,
+                            Math.round((d.pendingTotal / maxDailyValue) * 100),
                           )
                         : 2;
 
@@ -262,28 +315,57 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
                         >
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <div
-                                style={{ height: `${heightPercent}%` }}
-                                className={`w-full rounded-t-xs transition-all duration-200 cursor-pointer ${
-                                  hasRevenue
-                                    ? "bg-foreground hover:bg-foreground/75"
-                                    : "bg-muted-foreground/20 hover:bg-muted-foreground/40"
-                                }`}
-                              />
+                              <div className="w-full flex items-end justify-center gap-[2px] h-full cursor-pointer py-1">
+                                {/* Barra Verde (Recebidas) */}
+                                <div
+                                  style={{ height: `${paidHeightPercent}%` }}
+                                  className={`flex-1 rounded-t-xs transition-all duration-200 ${
+                                    hasPaid
+                                      ? "bg-emerald-500 hover:bg-emerald-600"
+                                      : "bg-muted-foreground/15"
+                                  }`}
+                                />
+                                {/* Barra Laranja (Pendentes) */}
+                                <div
+                                  style={{ height: `${pendingHeightPercent}%` }}
+                                  className={`flex-1 rounded-t-xs transition-all duration-200 ${
+                                    hasPending
+                                      ? "bg-amber-500 hover:bg-amber-600"
+                                      : "bg-muted-foreground/15"
+                                  }`}
+                                />
+                              </div>
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="text-center">
-                              <p className="font-semibold text-xs">
+                            <TooltipContent side="top" className="text-center min-w-[150px]">
+                              <p className="font-semibold text-xs border-b pb-1 mb-1">
                                 {d.dateFormatted}
                               </p>
-                              <p className="text-xs">
-                                Faturamento:{" "}
-                                <strong>{formatCurrencyInCents(d.total)}</strong>
-                              </p>
-                              <p className="text-[10px] opacity-80">
-                                {d.count === 0
-                                  ? "Nenhuma venda paga"
-                                  : `${d.count} venda(s) paga(s)`}
-                              </p>
+                              <div className="space-y-1 text-xs">
+                                <div className="flex items-center justify-between gap-2 text-emerald-600 dark:text-emerald-400">
+                                  <span className="flex items-center gap-1 font-medium">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
+                                    Recebido:
+                                  </span>
+                                  <span className="font-bold">
+                                    {formatCurrencyInCents(d.paidTotal)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 text-amber-600 dark:text-amber-400">
+                                  <span className="flex items-center gap-1 font-medium">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
+                                    Pendente:
+                                  </span>
+                                  <span className="font-bold">
+                                    {formatCurrencyInCents(d.pendingTotal)}
+                                  </span>
+                                </div>
+                                <div className="text-[10px] text-muted-foreground border-t pt-1 flex justify-between">
+                                  <span>Total do dia:</span>
+                                  <span className="font-semibold text-foreground">
+                                    {formatCurrencyInCents(d.dayTotal)}
+                                  </span>
+                                </div>
+                              </div>
                             </TooltipContent>
                           </Tooltip>
                         </div>
@@ -297,7 +379,7 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
                       <div
                         key={d.day}
                         className={`flex-1 text-center font-medium ${
-                          d.total > 0
+                          d.dayTotal > 0
                             ? "text-foreground font-bold"
                             : "text-muted-foreground/60"
                         }`}
@@ -312,39 +394,51 @@ export function MonthlyRevenueChart({ vendas }: MonthlyRevenueChartProps) {
           </TooltipProvider>
         </div>
 
-        {/* Lista resumida de dias com faturamento pago */}
-        {paidSalesInMonth.length > 0 ? (
+        {/* Lista resumida de dias com movimentação (recebida ou pendente) */}
+        {daysData.some((d) => d.dayTotal > 0) ? (
           <div className="pt-2 border-t">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
-              Detalhamento de dias com vendas recebidas em {monthNameCapitalized}
+              Detalhamento de dias com movimentação em {monthNameCapitalized}
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
               {daysData
-                .filter((d) => d.total > 0)
+                .filter((d) => d.dayTotal > 0)
                 .map((d) => (
                   <div
                     key={d.day}
-                    className="flex items-center justify-between p-2.5 rounded-md border bg-background text-xs"
+                    className="flex flex-col gap-1 p-2.5 rounded-md border bg-background text-xs"
                   >
-                    <div>
+                    <div className="flex items-center justify-between">
                       <span className="font-semibold text-foreground">
                         Dia {d.day}
                       </span>
-                      <p className="text-[11px] text-muted-foreground">
-                        {d.count} {d.count === 1 ? "venda paga" : "vendas pagas"}
-                      </p>
+                      <span className="font-extrabold text-foreground text-xs">
+                        {formatCurrencyInCents(d.dayTotal)}
+                      </span>
                     </div>
-                    <span className="font-bold text-foreground text-sm">
-                      {formatCurrencyInCents(d.total)}
-                    </span>
+
+                    <div className="flex items-center justify-between text-[11px] pt-1 border-t">
+                      {d.paidTotal > 0 ? (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                          Pago: {formatCurrencyInCents(d.paidTotal)}
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">Pago: R$ 0,00</span>
+                      )}
+
+                      {d.pendingTotal > 0 && (
+                        <span className="text-amber-600 dark:text-amber-400 font-medium">
+                          Pend.: {formatCurrencyInCents(d.pendingTotal)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
             </div>
           </div>
         ) : (
           <div className="p-6 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
-            Nenhuma venda com status <strong>PAGA</strong> registrada em{" "}
-            {monthNameCapitalized}.
+            Nenhuma venda registrada em {monthNameCapitalized}.
           </div>
         )}
       </CardContent>
